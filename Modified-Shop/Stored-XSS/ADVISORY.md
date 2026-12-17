@@ -3,9 +3,11 @@
 **CVE:** CVE-2026-154856  
 **VulDB:** VDB-460278  
 **Status:** Public advisory — CVE assigned  
-**Date:** 2026-11-13  
+**Initial Identification:** 2026-11-13  
+**Initial Publication:** 2026-11-14  
 **Last Updated:** 2026-12-17  
 **Advisory Version:** 1.5
+
 ---
 
 ## 1. Executive Summary
@@ -247,6 +249,7 @@ The impact assessment must remain limited to the demonstrated behavior.
 | User Interaction | Required — the victim must access and render the affected content |
 | CVSS Version | 3.1 |
 | CVSS Base Score | 2.4 (Low) — assigned by VulDB |
+| CVSS Temporal Score | 2.3 — according to VulDB |
 | Severity | Low — according to the VulDB assessment |
 
 The tested exploitation scenario required an administrative account with permission to submit or modify newsletter content.
@@ -312,6 +315,8 @@ Static source-code analysis confirmed the complete source-to-sink flow:
 
 The official release source file and the corresponding laboratory source file were compared.
 
+The official source was identified using the release tag and commit documented in Section 2 of this advisory.
+
 The comparison identified a difference in the revision-control header. The executable code was otherwise identical.
 
 SHA-256 hashes of the compared files:
@@ -329,6 +334,10 @@ fc5d364e85e83d76972db4a35f7820dbc8e390ce8c0861c3b9802df124f482ba
 ```
 
 The differing hashes reflect the identified file-level difference and do not, by themselves, indicate a difference in executable behavior.
+
+The source-code comparison supports the conclusion that the relevant executable code was identical in both compared files.
+
+The hashes are provided to support file identification and integrity verification.
 
 The source-code excerpts and their corresponding SHA-256 manifest are available in the evidence repository.
 
@@ -386,7 +395,7 @@ The evidence package contains:
 | File | Description |
 |---|---|
 | `01-post-request.txt` | Captured HTTP POST request headers |
-| `02-post-payload.txt` | Captured multipart/form-data request body |
+| `02-post-payload.txt` | Captured HTTP POST request body containing the submitted payload |
 | `SHA256SUMS.txt` | SHA-256 integrity manifest |
 
 The session cookie was redacted from the published request evidence.
@@ -433,7 +442,7 @@ Contains screenshots documenting execution in two separate authenticated account
 
 **04-http-requests/**
 
-Contains the captured HTTP POST request, multipart payload, and SHA-256 manifest.
+Contains the captured HTTP POST request, submitted payload, and SHA-256 manifest.
 
 **05-validation/**
 
@@ -445,16 +454,14 @@ The evidence repository provides supporting materials for independent technical 
 
 ## 11. Remediation Recommendations
 
-The vulnerable output operation must be corrected according to the intended content format.
-
 ### 11.1 If Newsletter Content Is Intended to Be Plain Text
 
 Apply contextual HTML output encoding before inserting the content into the HTML response.
 
-For PHP, an appropriate encoding function is:
+For PHP, an appropriate encoding operation at the output location is:
 
 ```php
-htmlspecialchars(
+echo htmlspecialchars(
     $newsletters_data['body'],
     ENT_QUOTES | ENT_SUBSTITUTE,
     'UTF-8'
@@ -462,6 +469,8 @@ htmlspecialchars(
 ```
 
 Output encoding must be applied at the rendering point, according to the output context, rather than relying exclusively on input filtering or database preparation.
+
+---
 
 ### 11.2 If Newsletter Content Is Intended to Contain HTML
 
@@ -524,7 +533,7 @@ The presence of suspicious HTML in a newsletter should be investigated in contex
 | 2026-11-14 | Vulnerability submission sent to VulDB |
 | 2026-11-15 | Cross-user execution confirmed using two separate authenticated accounts |
 | 2026-11-15 | Same-origin request behavior examined through manual browser testing |
-| 2026-11-17 | HTTP POST request and multipart payload evidence captured and documented |
+| 2026-11-17 | HTTP POST request and payload evidence captured and documented |
 | 2026-11-17 | Evidence repository updated with HTTP request and validation documentation |
 | 2026-12-17 | VulDB submission accepted |
 | 2026-12-17 | CVE-2026-154856 assigned |
@@ -542,9 +551,11 @@ Vendor communication and remediation status are addressed separately in the foll
 
 The researcher did not independently contact the vendor regarding this vulnerability.
 
-According to the VulDB record, initial contact with the vendor was reported by VulDB as part of its vulnerability handling process.
+According to the public VulDB record, VulDB contacted the vendor during its vulnerability handling process.
 
-No vendor acknowledgment, patch confirmation, or official remediation statement has been independently verified by the researcher.
+VulDB reports that the vendor did not respond to its contact regarding this vulnerability.
+
+The researcher did not independently contact the vendor or receive a direct vendor response.
 
 The vulnerability has been publicly documented under CVE-2026-154856.
 
@@ -583,6 +594,9 @@ The research included static source-code analysis, dynamic vulnerability reprodu
 
 6. **PHP Documentation — htmlspecialchars()**  
    https://www.php.net/manual/en/function.htmlspecialchars.php
+
+7. **Research Repository — Modified Shop Stored XSS**  
+   https://github.com/DBTxx/Sec-Advisories/tree/main/Modified-Shop/Stored-XSS
 
 ---
 
