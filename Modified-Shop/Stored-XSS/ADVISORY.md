@@ -1,76 +1,48 @@
 # Security Advisory — Stored XSS in Modified Shop Newsletter Module
 
-**CVE:** Not assigned  
-**Status:** Public advisory — vendor notification pending  
+**CVE:** CVE-2026-154856  
+**VulDB:** VDB-460278  
+**Status:** Public advisory — CVE assigned  
 **Date:** 2026-11-13  
-**Last Updated:** 2026-11-17  
-**Advisory Version:** 1.4
-
+**Last Updated:** 2026-12-17  
+**Advisory Version:** 1.5
 ---
 
 ## 1. Executive Summary
 
-A Stored Cross-Site Scripting (Stored XSS) vulnerability was identified in the Newsletter Module of Modified Shop 3.3.0 rev 16825.
+A Stored Cross-Site Scripting (XSS) vulnerability was identified in the Newsletter Module of Modified Shop 3.3.0 rev 16825.
 
-The vulnerability affects the administrative endpoint:
+The vulnerability exists in the handling of the `newsletter_body` parameter in `admin/module_newsletter.php`. User-supplied content is stored and subsequently rendered in the administrative interface without adequate output encoding or HTML sanitization, allowing JavaScript execution in the browser of an authenticated user who views the affected newsletter content.
 
-`/admin/module_newsletter.php`
+Cross-user execution was confirmed using two separate administrative sessions in a controlled laboratory environment.
 
-The vulnerable parameter is:
+**CVE:** CVE-2026-154856  
+**VulDB ID:** VDB-460278  
+**CWE:** CWE-79 — Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')  
+**CVSS v3.1:** 2.4 (Low) — assigned by VulDB
 
-`newsletter_body`
+The demonstrated impact is limited to JavaScript execution in the context of the affected administrative interface. Session theft, credential extraction, unauthorized administrative actions, privilege escalation, and data exfiltration were not demonstrated.
 
-User-controlled content submitted through this parameter is stored in the database and subsequently rendered in the administrative interface without appropriate contextual output encoding or HTML sanitization.
-
-A proof of concept using the following benign payload demonstrated JavaScript execution:
-
-```html
-<img src=x onerror=alert(document.domain)>
-```
-
-The vulnerability was confirmed through dynamic testing and static source-code analysis.
-
-Testing demonstrated that:
-
-- The submitted payload is accepted and stored.
-- JavaScript executes after the newsletter is saved.
-- JavaScript executes again when the stored newsletter is accessed through a subsequent preview request.
-- The stored payload executes in two separate authenticated administrative sessions.
-- A second account can trigger the stored payload without submitting it again.
-
-Cross-user execution was confirmed using two separate accounts with access to the Newsletter Module.
-
-A separate authenticated same-origin HTTP request test was also performed manually through the browser Developer Tools Console while authenticated as the second account. The request returned HTTP 200 OK without redirection.
-
-**Important distinction:** This HTTP request was initiated manually by the researcher through the Developer Tools Console. It was not initiated by the stored XSS payload and does not demonstrate an unauthorized administrative action.
-
-No session theft, cookie extraction, session hijacking, privilege escalation, unauthorized administrative modification, data exfiltration, or account compromise was demonstrated during testing.
-
-The vulnerability is classified as CWE-79: Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting').
-
-CVSS scoring and severity assessment remain pending.
+Testing was conducted in an authorized laboratory environment.
 
 ---
 
 ## 2. Affected Product
 
-| Field | Value |
+| Field | Details |
 |---|---|
-| Product | Modified Shop |
-| Confirmed Version | 3.3.0 rev 16825 |
-| Release Tag | v3.3.0 |
+| Product | Modified Shop / modified eCommerce Shopsoftware |
+| Affected Version | 3.3.0 rev 16825 |
+| Release Tag | `v3.3.0` |
 | Commit | `c531afbf7279f6e60ca7cda09f2c9d7ca5305c46` |
 | Affected Component | Newsletter Module |
 | Affected File | `admin/module_newsletter.php` |
 | Vulnerable Parameter | `newsletter_body` |
-| Vulnerability Type | Stored Cross-Site Scripting |
-| CVE | Not assigned |
+| Vulnerability Type | Stored Cross-Site Scripting (Stored XSS) |
+| CVE | CVE-2026-154856 |
+| Vendor | Modified Shop |
 
-The product version metadata identifies 2026-01-29 as the source-declared release date.
-
-Only Modified Shop 3.3.0 rev 16825 was tested and confirmed vulnerable.
-
-Other versions have not been tested. Their vulnerability status is therefore unknown.
+**Testing Scope:** The vulnerability was confirmed in version 3.3.0 rev 16825. Other versions have not been independently tested, and their status remains undetermined.
 
 ---
 
@@ -108,7 +80,7 @@ Line 39:
 $newsletter_body = xtc_db_prepare_input($_POST['newsletter_body']);
 ```
 
-The application receives the `newsletter_body` parameter from the submitted HTTP request.
+The application receives the newsletter_body parameter from an HTTP POST request submitted through the Newsletter Module.
 
 The use of `xtc_db_prepare_input()` does not constitute contextual HTML output encoding.
 
@@ -159,13 +131,12 @@ Relevant source-code line: 375.
 
 The output sink does not apply contextual HTML encoding or an HTML sanitization process before rendering the stored content.
 
-Consequently, executable HTML event-handler attributes can be interpreted by the browser.
-
+Consequently, attacker-controlled HTML markup containing executable event-handler attributes can be interpreted by the browser when the stored newsletter content is rendered.
 ---
 
 ## 4. Security Impact
 
-The confirmed impact is persistent JavaScript execution in the browser context of authenticated users who can access the affected Newsletter Module and the stored newsletter content.
+The confirmed impact is persistent JavaScript execution in the browser context of authenticated administrative users who have permission to access the affected Newsletter Module and view the stored newsletter content. Execution requires the affected content to be rendered in the user's browser.
 
 ### 4.1 Persistent Execution
 
@@ -266,21 +237,25 @@ The impact assessment must remain limited to the demonstrated behavior.
 
 | Classification | Value |
 |---|---|
-| CWE | CWE-79 |
+| CVE | CVE-2026-154856 |
+| CWE | CWE-79 — Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting') |
 | OWASP Top 10 | A03:2021 – Injection |
 | Vulnerability Type | Stored Cross-Site Scripting |
 | Attack Surface | Administrative web interface |
 | Attacker Privileges | Administrative access with permission to modify newsletter content |
-| Victim Access | Authenticated access to the affected newsletter content |
-| User Interaction | Victim must access the affected content |
-| CVSS | Pending assessment |
-| Severity | Pending assessment |
+| Victim Access | Authenticated administrative access with permission to access and render the affected newsletter content |
+| User Interaction | Required — the victim must access and render the affected content |
+| CVSS Version | 3.1 |
+| CVSS Base Score | 2.4 (Low) — assigned by VulDB |
+| Severity | Low — according to the VulDB assessment |
 
 The tested exploitation scenario required an administrative account with permission to submit or modify newsletter content.
 
-The cross-user validation demonstrated execution in a separate account that had also been granted administrative permissions, including access to the Newsletter Module.
+Cross-user validation demonstrated JavaScript execution in a separate authenticated account that had also been granted administrative permissions, including access to the Newsletter Module.
 
 Exploitation by an unprivileged customer account was not demonstrated.
+
+The CVSS score presented above reflects the assessment published by VulDB. No independent CVSS vector is asserted in this advisory.
 
 ---
 
@@ -302,13 +277,13 @@ No external communication, credential collection, session extraction, or destruc
 
 1. Authenticate to the Modified Shop administrative interface using an account with permission to modify newsletter content.
 2. Navigate to the Newsletter Module.
-3. Open or create a newsletter.
+3. Create or edit a newsletter with content that can be submitted through the newsletter_body parameter.
 4. Submit the proof-of-concept payload through the `newsletter_body` parameter.
 5. Save the newsletter.
 6. Observe JavaScript execution in the browser.
 7. Access the stored newsletter through a subsequent preview request.
 8. Observe that JavaScript executes again without resubmitting the payload.
-9. Authenticate using a separate account with permission to access the same module.
+9. Authenticate using a separate account that has been granted administrative permissions, including permission to access the Newsletter Module.
 10. Access the previously stored newsletter.
 11. Observe JavaScript execution in the second account's browser session.
 
@@ -318,9 +293,7 @@ User-controlled content should not execute as JavaScript when rendered in the ad
 
 ### 6.4 Actual Result
 
-The submitted content was stored and subsequently rendered as executable HTML.
-
-JavaScript execution was confirmed in two separate authenticated administrative sessions.
+JavaScript execution was confirmed in two separate authenticated administrative sessions. The second execution occurred when the previously stored newsletter content was accessed by another account with permission to use the affected module, without resubmitting the payload.
 
 ---
 
@@ -337,13 +310,13 @@ Static source-code analysis confirmed the complete source-to-sink flow:
 
 ### 7.1 Source Integrity
 
-The official source file and the laboratory source file were compared.
+The official release source file and the corresponding laboratory source file were compared.
 
 The comparison identified a difference in the revision-control header. The executable code was otherwise identical.
 
-SHA-256 hashes:
+SHA-256 hashes of the compared files:
 
-**Official source file:**
+**Official release source file:**
 
 ```text
 fc5d364e85e83d76972db4a35f7820dbc8e390ce8c0861c3b9802df124f482ba
@@ -354,6 +327,8 @@ fc5d364e85e83d76972db4a35f7820dbc8e390ce8c0861c3b9802df124f482ba
 ```text
 65956b2366a917653933b2b3b306b87405819b04d3ffcf91240220b1b936bdfa
 ```
+
+The differing hashes reflect the identified file-level difference and do not, by themselves, indicate a difference in executable behavior.
 
 The source-code excerpts and their corresponding SHA-256 manifest are available in the evidence repository.
 
@@ -384,7 +359,9 @@ The objective was to determine whether the stored payload could execute in a sep
 
 Cross-user execution was confirmed.
 
-The result demonstrates that the vulnerability is not restricted to the original submitting session.
+The stored payload executed in Account B's separate authenticated browser session when the account accessed the previously stored newsletter through the Newsletter Module.
+
+This demonstrates that execution is not restricted to the original submitting session and can affect another authenticated administrative account with the required module permissions.
 
 The test does not establish that every administrative role, permission configuration, or application user is affected.
 
@@ -398,7 +375,7 @@ Screenshots documenting the test are available in:
 
 HTTP request evidence was captured on 2026-11-17 using Firefox Developer Tools.
 
-The captured request corresponds to the submission of the newsletter content through:
+The captured request corresponds to the submission of newsletter content through:
 
 `POST /admin/module_newsletter.php?action=save`
 
@@ -409,14 +386,14 @@ The evidence package contains:
 | File | Description |
 |---|---|
 | `01-post-request.txt` | Captured HTTP POST request headers |
-| `02-post-payload.txt` | Captured multipart request body |
+| `02-post-payload.txt` | Captured multipart/form-data request body |
 | `SHA256SUMS.txt` | SHA-256 integrity manifest |
 
 The session cookie was redacted from the published request evidence.
 
-The captured request documents how the payload was transmitted to the application.
+The captured request documents how the proof-of-concept payload was transmitted to the application.
 
-It does not independently establish database persistence or JavaScript execution; those behaviors were validated separately.
+Database persistence and subsequent JavaScript execution were independently validated through source-code analysis and dynamic testing.
 
 Evidence directory:
 
@@ -462,7 +439,7 @@ Contains the captured HTTP POST request, multipart payload, and SHA-256 manifest
 
 Contains the validation record, confirmed results, testing methodology, and limitations.
 
-The evidence repository is intended to support independent technical review of the reported vulnerability.
+The evidence repository provides supporting materials for independent technical review and reproduction of the reported vulnerability. It documents the source-code analysis, proof-of-concept execution, cross-user validation, HTTP request evidence, and the scope and limitations of the testing performed.
 
 ---
 
@@ -484,6 +461,8 @@ htmlspecialchars(
 );
 ```
 
+Output encoding must be applied at the rendering point, according to the output context, rather than relying exclusively on input filtering or database preparation.
+
 ### 11.2 If Newsletter Content Is Intended to Contain HTML
 
 If the application requires HTML formatting in newsletter content, applying `htmlspecialchars()` to the entire body may break legitimate functionality.
@@ -497,7 +476,7 @@ The sanitizer should:
 - Remove event-handler attributes such as `onerror` and `onclick`.
 - Reject dangerous URL schemes.
 - Prevent script execution through injected markup.
-- Apply sanitization before the content is rendered.
+- Ensure that all output paths handling the stored newsletter content apply the required sanitization.
 
 ### 11.3 Additional Security Recommendations
 
@@ -507,6 +486,7 @@ The sanitizer should:
 - Consider implementing Content Security Policy (CSP) as an additional defense-in-depth measure.
 - Review session cookie configuration and enable the Secure attribute when the application is served exclusively over HTTPS.
 - Implement regression tests covering newsletter creation, modification, preview, and subsequent retrieval to ensure that stored content cannot execute unauthorized JavaScript.
+- Review other application modules that accept and persist user-controlled HTML content for similar stored injection vulnerabilities.
 
 Content Security Policy should not be considered a replacement for proper contextual output encoding or HTML sanitization.
 
@@ -546,25 +526,27 @@ The presence of suspicious HTML in a newsletter should be investigated in contex
 | 2026-11-15 | Same-origin request behavior examined through manual browser testing |
 | 2026-11-17 | HTTP POST request and multipart payload evidence captured and documented |
 | 2026-11-17 | Evidence repository updated with HTTP request and validation documentation |
-| Pending | Vendor notification |
-| Pending | Vendor acknowledgment and technical assessment |
-| Pending | Patch availability and verification |
+| 2026-12-17 | VulDB submission accepted |
+| 2026-12-17 | CVE-2026-154856 assigned |
+| 2026-12-17 | Public VulDB record VDB-460278 published |
 
-The VulDB submission does not imply acceptance, publication, or CVE assignment.
+The vulnerability was accepted and assigned CVE-2026-154856 through VulDB.
 
-Vendor notification and response remain pending.
+Vendor communication and remediation status are addressed separately in the following section.
 
 ---
 
 ## 14. Vendor Communication
 
-**Vendor notification status:** Pending.
+**Researcher-to-vendor notification status:** No direct notification performed by the researcher.
 
-At the time of this advisory revision, vendor notification has not been confirmed.
+The researcher did not independently contact the vendor regarding this vulnerability.
 
-No vendor acknowledgment, patch confirmation, or official remediation statement is claimed.
+According to the VulDB record, initial contact with the vendor was reported by VulDB as part of its vulnerability handling process.
 
-The vulnerability remains publicly documented while vendor communication is pending.
+No vendor acknowledgment, patch confirmation, or official remediation statement has been independently verified by the researcher.
+
+The vulnerability has been publicly documented under CVE-2026-154856.
 
 Any future vendor response or remediation status will be reflected in a subsequent advisory revision.
 
@@ -574,25 +556,33 @@ Any future vendor response or remediation status will be reflected in a subseque
 
 **Researcher:** Diego Teixeira  
 **Research Type:** Independent security research  
-**Disclosure Status:** Public advisory; vendor notification pending
+**Disclosure Status:** Public advisory; CVE assigned — CVE-2026-154856
 
 The vulnerability was identified and validated through authorized testing in a controlled RedScan Academy laboratory environment.
+
+The research included static source-code analysis, dynamic vulnerability reproduction, cross-user validation, and documentation of the technical evidence.
 
 ---
 
 ## 16. References
 
-- CWE-79 — Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')  
-  https://cwe.mitre.org/data/definitions/79.html
+1. **CVE-2026-154856** — CVE Record  
+   https://www.cve.org/CVERecord?id=CVE-2026-154856
 
-- OWASP Cross Site Scripting Prevention Cheat Sheet  
-  https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html
+2. **VulDB VDB-460278** — Public vulnerability record  
+   https://vuldb.com/vuln/460278
 
-- OWASP Top 10: A03:2021 – Injection  
-  https://owasp.org/Top10/A03_2021-Injection/
+3. **CWE-79** — Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')  
+   https://cwe.mitre.org/data/definitions/79.html
 
-- PHP Manual — htmlspecialchars()  
-  https://www.php.net/manual/en/function.htmlspecialchars.php
+4. **OWASP Cross Site Scripting Prevention Cheat Sheet**  
+   https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html
+
+5. **OWASP Top 10:2021 — A03 Injection**  
+   https://owasp.org/Top10/A03_2021-Injection/
+
+6. **PHP Documentation — htmlspecialchars()**  
+   https://www.php.net/manual/en/function.htmlspecialchars.php
 
 ---
 
@@ -600,41 +590,41 @@ The vulnerability was identified and validated through authorized testing in a c
 
 | Version | Date | Changes |
 |---|---|---|
-| 1.0 | 2026-11-13 | Initial vulnerability documentation and proof of concept |
-| 1.1 | 2026-11-14 | Additional technical analysis and public advisory |
-| 1.2 | 2026-11-15 | Cross-user validation and impact clarification |
-| 1.3 | 2026-11-15 | Additional testing details and same-origin request observations |
-| 1.4 | 2026-11-17 | HTTP request evidence, validation documentation, source integrity details, and clarification of testing limitations |
+| 1.0 | 2026-11-13 | Initial vulnerability documentation |
+| 1.1 | 2026-11-14 | Public advisory publication and technical description updates |
+| 1.2 | 2026-11-15 | Cross-user validation results added |
+| 1.3 | 2026-11-17 | HTTP request evidence and validation documentation added |
+| 1.4 | 2026-11-17 | Evidence repository and technical documentation updates |
+| 1.5 | 2026-12-17 | CVE assignment, VulDB record publication, CVSS assessment, and disclosure status updates |
 
 ---
 
 ## 18. Legal Notice
 
-This advisory documents a security vulnerability identified through authorized research in a controlled laboratory environment.
+All testing described in this advisory was conducted in a controlled laboratory environment using authorized infrastructure and test accounts.
 
-Testing was limited to the research environment and the accounts used for validation.
+The proof of concept was designed to demonstrate the reported Stored Cross-Site Scripting vulnerability.
 
-The proof-of-concept payload was designed to demonstrate JavaScript execution and did not perform credential theft, session extraction, data exfiltration, destructive operations, or unauthorized system modifications.
+The testing did not demonstrate credential theft, session extraction, unauthorized administrative actions, privilege escalation, data exfiltration, destructive operations, or unauthorized modifications to external systems.
 
-The information is provided for security research, defensive analysis, and remediation purposes.
+This advisory is provided for security research, vulnerability awareness, and defensive remediation purposes.
 
-The researcher makes no claim that systems outside the tested environment are affected without independent verification.
+No claim is made regarding exploitation or impact outside the tested environment without independent verification.
 
 ---
 
 ## 19. Researcher & Acknowledgments
 
-### Researcher
-
-**Name:** Diego Teixeira  
-**GitHub:** [DBTxx](https://github.com/DBTxx)
-
-Independent security researcher focused on vulnerability research, application security, and cybersecurity.
+**Researcher:** Diego Teixeira  
+**GitHub:** https://github.com/DBTxx  
+**Research Focus:** Independent vulnerability research, application security, and cybersecurity.
 
 ### Acknowledgments
 
-Special thanks to **RedScan Academy** for providing the controlled laboratory environment used during this security research.
+Special thanks to **RedScan Academy** for providing the educational resources, technical environment, and controlled laboratory infrastructure that supported this security research.
 
-This acknowledgment does not imply endorsement of the findings by RedScan Academy or any affiliation beyond the use of its training environment.
+The laboratory environment played an important role in enabling the vulnerability identification, controlled reproduction, technical investigation, and validation documented in this advisory.
 
----
+The researcher acknowledges the contribution of RedScan Academy to practical cybersecurity education and hands-on security research.
+
+This acknowledgment does not imply that RedScan Academy discovered, independently validated, or formally endorses the vulnerability findings described in this advisory.
